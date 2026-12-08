@@ -1,0 +1,4 @@
+scikit-learn==1.8.0
+transformers==4.55.4
+sentencepiece==0.2.1
+torch==2.8.0

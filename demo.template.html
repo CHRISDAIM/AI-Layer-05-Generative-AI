@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Field Guide | Facilities Maintenance AI</title>
+<style>
+:root{--bg:#101e2b;--fg:#f2f6f7;--sub:#c6d6dc;--card:#1c3040;--mint:#a8eccf}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--fg);font:1rem/1.6 system-ui,sans-serif;margin:0}
+header,main,footer{max-width:940px;margin:auto;padding:20px 24px}header{padding-top:45px}
+h1{font-size:clamp(2rem,7vw,4.3rem);line-height:1.03;margin:9px 0 16px;letter-spacing:-.045em}
+h2,h3,p{margin:0 0 12px}.eyebrow,small{color:var(--mint)}.muted{color:var(--sub)}
+.stats,.results{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}.stats article,.box,aside{padding:18px;background:var(--card);border:1px solid #496376;border-radius:10px}
+.stats strong{display:block;font-size:1.7rem;color:var(--mint)}section{margin:22px 0}
+select{font:inherit;max-width:100%;width:100%;padding:10px;border:1px solid #7996a8;border-radius:6px;background:#f0f5f5;color:#132635;margin:5px 0 14px}
+label{font-weight:700}ul{padding-left:20px}a{color:var(--mint);overflow-wrap:anywhere}footer{color:var(--sub);border-top:1px solid #496376}
+</style>
+<header><div class="eyebrow">AI Layers · 05 / Generative AI</div><h1>Facilities Maintenance Field Guide</h1><p>See how a local language model and a retrieval-only baseline answer facilities maintenance questions using two chapters of a U.S. Department of Energy guide.</p><small>Offline replay of measured results. The local CLI supports new questions.</small></header>
+<main>
+<section class="stats" id="stats" aria-label="Evaluation metrics"></section>
+<section>
+<label for="question">Choose an evaluated question</label>
+<select id="question"></select>
+<div class="results" aria-live="polite">
+<article class="box"><h2>Generated answer</h2><p id="generated"></p><small id="generation-status"></small></article>
+<article class="box"><h2>Retrieval-only</h2><p id="retrieved"></p></article>
+</div>
+</section>
+<aside aria-labelledby="sources-heading"><h2 id="sources-heading">Evidence</h2><p id="detail" class="muted"></p><ul id="citations"></ul></aside>
+<section class="box"><h2>What the scores mean</h2><p>Keyword pass checks only whether a set of expected terms appears. It is not a measure of safety or full factual accuracy, and the examples are a small hand-authored benchmark.</p><p>Do not use the assistant for safety clearance, equipment-specific setpoints, legal requirements or live maintenance instructions.</p></section>
+</main>
+<footer>Evidence: DOE FEMP Operations &amp; Maintenance Best Practices Guide, Release 3.0. FLAN-T5 Small performs local CPU generation.</footer>
+<script>
+const d=/*EVALUATION*/null;
+const q=document.getElementById("question"), stats=document.getElementById("stats"), m=d.metrics;
+for(const [name,val] of [
+ ["Answerable: top source matches reference",m.retrieval_top1+" / "+m.answerable],
+ ["Answerable: retrieved / generated keyword pass",m.baseline_keyword_pass+" / "+m.guarded_generation_keyword_pass+" of "+m.answerable],
+ ["Unsupported questions refused",m.unsupported_refused+" / "+m.unanswerable],
+]){
+ const a=document.createElement("article"), strong=document.createElement("strong");
+ strong.textContent=val;a.append(strong,document.createTextNode(name));stats.append(a);
+}
+for(const [i,c] of d.cases.entries()){const o=document.createElement("option");o.textContent=c.question;o.value=i;q.append(o)}
+function show(){
+ const c=d.cases[Number(q.value)];document.getElementById("generated").textContent=c.generated_answer;
+ document.getElementById("retrieved").textContent=c.retrieval_answer;
+ document.getElementById("generation-status").textContent=({generated:"Local model output",source_fallback:"Fallback to source note",retrieval_refusal:"Refused before generation"})[c.generation_status];
+ document.getElementById("detail").textContent=c.reason||("Reference card: "+c.reference+". Generated text is not a verified site procedure.");
+ const list=document.getElementById("citations");list.replaceChildren();
+ for(const s of c.sources){const li=document.createElement("li"),a=document.createElement("a");a.href=s.url;a.textContent=s.label+" · "+s.title;li.append(a,document.createTextNode(" — "+s.text));list.append(li)}
+}
+q.addEventListener("change",show);show();
+</script>
+</html>
